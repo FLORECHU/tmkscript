@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TD-Biobank – Tableau des ressources amélioré
 // @namespace    biobank.ui
-// @version      1.5.0
+// @version      1.5.1
 // @description  Tableau lisible et pro : capsules colorées, état interne visible, type de code-barre, recherche et filtres
 // @include      *ListSamplesSearch.do*
 // @updateURL    https://raw.githubusercontent.com/FLORECHU/tmkscript/refs/heads/main/ListeRessources_MiseEnForme.user.js
