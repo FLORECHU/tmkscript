@@ -593,9 +593,8 @@
   filtrer();
 })();
 
-  /* ================= BOUTONS FLOTTANTS (Tout Ajouter / Ajouter toute la page / Ajouter) ================= */
+   /* ================= BOUTONS FLOTTANTS (restent dans leur formulaire) ================= */
   (function boutonsFlottants() {
-    // Retrouve les 3 boutons par leur valeur (robuste, même si la structure change)
     const VALEURS = [/^tout ajouter$/i, /^ajouter toute la page$/i, /^ajouter$/i];
     const boutons = VALEURS.map(re =>
       [...document.querySelectorAll('input[type=submit], input[type=button], button')]
@@ -604,38 +603,30 @@
 
     if (!boutons.length) return;
 
-    // Le conteneur d'origine (le <span style="float:right">) : on le déplace tel quel
+    // Conteneur d'origine (le <span style="float:right">) : on le garde EN PLACE
     const origine = boutons[0].parentElement;
-    const conteneur = boutons.every(b => b.parentElement === origine) && origine.tagName === 'SPAN'
+    const conteneur = (origine.tagName === 'SPAN' && boutons.every(b => b.parentElement === origine))
       ? origine
       : null;
 
-    const barre = document.createElement('div');
-    barre.className = 'bb-float-actions';
+    if (!conteneur) return; // structure inattendue : on ne touche à rien
 
-    if (conteneur) {
-      // On garde un repère pour ne pas laisser de trou dans la page
-      conteneur.style.float = 'none';
-      barre.appendChild(conteneur);
-    } else {
-      boutons.forEach(b => barre.appendChild(b));
-    }
-
-    document.body.appendChild(barre);
+    conteneur.classList.add('bb-float-actions');
 
     GM_addStyle(`
       .bb-float-actions {
-        position: fixed; right: 18px; bottom: 16px; z-index: 9999;
-        display: flex; gap: 4px; align-items: center;
-        padding: 8px 10px;
+        position: fixed !important;
+        right: 18px !important; bottom: 16px !important;
+        float: none !important; z-index: 9999 !important;
+        display: flex !important; gap: 4px; align-items: center;
+        padding: 8px 10px !important; margin: 0 !important;
         background: rgba(255,255,255,.96);
         border: 1px solid #cfd6e0; border-radius: 12px;
         box-shadow: 0 6px 24px rgba(15,40,80,.22);
-        backdrop-filter: blur(4px);
       }
-      .bb-float-actions span { float: none !important; display: flex; gap: 4px; }
       .bb-float-actions input.Button, .bb-float-actions button {
         margin: 0 !important; cursor: pointer;
       }
+      body { padding-bottom: 70px !important; }
     `);
   })();
