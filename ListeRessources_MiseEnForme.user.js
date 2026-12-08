@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TD-Biobank – Tableau des ressources amélioré
 // @namespace    biobank.ui
-// @version      1.3.0
+// @version      1.4.0
 // @description  Tableau lisible et pro : capsules colorées, état interne visible, type de code-barre, recherche et filtres
 // @include      *ListSamplesSearch.do*
 // @updateURL    https://raw.githubusercontent.com/FLORECHU/tmkscript/refs/heads/main/ListeRessources_MiseEnForme.user.js
@@ -592,3 +592,50 @@
 
   filtrer();
 })();
+
+  /* ================= BOUTONS FLOTTANTS (Tout Ajouter / Ajouter toute la page / Ajouter) ================= */
+  (function boutonsFlottants() {
+    // Retrouve les 3 boutons par leur valeur (robuste, même si la structure change)
+    const VALEURS = [/^tout ajouter$/i, /^ajouter toute la page$/i, /^ajouter$/i];
+    const boutons = VALEURS.map(re =>
+      [...document.querySelectorAll('input[type=submit], input[type=button], button')]
+        .find(b => re.test((b.value || b.textContent || '').trim()))
+    ).filter(Boolean);
+
+    if (!boutons.length) return;
+
+    // Le conteneur d'origine (le <span style="float:right">) : on le déplace tel quel
+    const origine = boutons[0].parentElement;
+    const conteneur = boutons.every(b => b.parentElement === origine) && origine.tagName === 'SPAN'
+      ? origine
+      : null;
+
+    const barre = document.createElement('div');
+    barre.className = 'bb-float-actions';
+
+    if (conteneur) {
+      // On garde un repère pour ne pas laisser de trou dans la page
+      conteneur.style.float = 'none';
+      barre.appendChild(conteneur);
+    } else {
+      boutons.forEach(b => barre.appendChild(b));
+    }
+
+    document.body.appendChild(barre);
+
+    GM_addStyle(`
+      .bb-float-actions {
+        position: fixed; right: 18px; bottom: 16px; z-index: 9999;
+        display: flex; gap: 4px; align-items: center;
+        padding: 8px 10px;
+        background: rgba(255,255,255,.96);
+        border: 1px solid #cfd6e0; border-radius: 12px;
+        box-shadow: 0 6px 24px rgba(15,40,80,.22);
+        backdrop-filter: blur(4px);
+      }
+      .bb-float-actions span { float: none !important; display: flex; gap: 4px; }
+      .bb-float-actions input.Button, .bb-float-actions button {
+        margin: 0 !important; cursor: pointer;
+      }
+    `);
+  })();
