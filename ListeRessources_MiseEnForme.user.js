@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TD-Biobank – Tableau des ressources amélioré
 // @namespace    biobank.ui
-// @version      1.5.1
+// @version      1.6.0
 // @description  Tableau lisible et pro : capsules colorées, état interne visible, type de code-barre, recherche et filtres
 // @include      *ListSamplesSearch.do*
 // @updateURL    https://raw.githubusercontent.com/FLORECHU/tmkscript/refs/heads/main/ListeRessources_MiseEnForme.user.js
@@ -591,103 +591,4 @@
   });
 
   filtrer();
-})();
-
-/* ================= BOUTONS FLOTTANTS (relais vers les boutons d'origine) ================= */
-(function boutonsFlottants() {
-  'use strict';
-
-  if (document.querySelector('.bb-relais-actions')) return; // déjà installé
-
-  // Annule l'effet d'une éventuelle ancienne version qui rendait flottant le <span> d'origine
-  const nettoyer = () => document.querySelectorAll('.bb-float-actions')
-    .forEach(el => el.classList.remove('bb-float-actions'));
-  nettoyer();
-  setTimeout(nettoyer, 500);
-  setTimeout(nettoyer, 2000);
-
-  const CIBLES = [
-    { re: /^tout ajouter$/i,          principal: false },
-    { re: /^ajouter toute la page$/i, principal: false },
-    { re: /^ajouter$/i,               principal: true  }
-  ];
-
-  const libelle = b => (b.value || b.textContent || '')
-    .replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
-
-  const candidats = [...document.querySelectorAll(
-    'input[type=submit], input[type=button], button'
-  )];
-
-  // Formulaire de référence : celui des cases "Panier" si elles existent
-  const caseIds = document.querySelector('input[type=checkbox][name=ids]');
-  const formRef = caseIds ? caseIds.form : null;
-
-  // Bouton de référence : le premier des libellés non ambigus trouvés
-  const reference = candidats.find(b =>
-    /^tout ajouter$/i.test(libelle(b)) || /^ajouter toute la page$/i.test(libelle(b))
-  );
-
-  // En cas de doublons (ex. plusieurs "Ajouter"), on privilégie :
-  // même conteneur que la référence > même formulaire > formulaire des cases > premier trouvé
-  function trouver(re) {
-    const ok = candidats.filter(b => re.test(libelle(b)));
-    if (!ok.length) return null;
-    return (reference && ok.find(b => b.parentElement === reference.parentElement))
-        || (reference && reference.form && ok.find(b => b.form === reference.form))
-        || (formRef && ok.find(b => b.form === formRef))
-        || ok[0];
-  }
-
-  const paires = CIBLES
-    .map(c => ({ ...c, original: trouver(c.re) }))
-    .filter(p => p.original);
-
-  if (!paires.length) return;
-
-  GM_addStyle(`
-    .bb-relais-actions {
-      position: fixed; right: 18px; bottom: 16px; z-index: 9999;
-      display: flex; gap: 6px; align-items: center;
-      padding: 8px 10px; margin: 0;
-      background: rgba(255,255,255,.96);
-      border: 1px solid #cfd6e0; border-radius: 12px;
-      box-shadow: 0 6px 24px rgba(15,40,80,.22);
-      font: 13px "Segoe UI", Roboto, Arial, sans-serif;
-    }
-    .bb-relais-actions button {
-      border: 1px solid #cfd6e0; background: #fff; color: #344054;
-      border-radius: 8px; padding: 7px 12px; cursor: pointer;
-      font: 600 12px "Segoe UI", Roboto, Arial, sans-serif;
-    }
-    .bb-relais-actions button:hover { background: #f2f6fc; }
-    .bb-relais-actions button.bb-principal {
-      background: #2f4a6d; color: #fff; border-color: #2f4a6d;
-    }
-    .bb-relais-actions button.bb-principal:hover { background: #263d5a; }
-    body { padding-bottom: 70px !important; }
-  `);
-
-  const panneau = document.createElement('div');
-  panneau.className = 'bb-relais-actions';
-
-  paires.forEach(({ original, principal }) => {
-    const relais = document.createElement('button');
-    relais.type = 'button';                    // ne soumet rien par lui-même
-    relais.textContent = libelle(original);
-    relais.title = original.title || libelle(original);
-    if (principal) relais.classList.add('bb-principal');
-
-    relais.addEventListener('click', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (original.disabled) return;
-      original.click();                        // vrai clic : onclick + soumission du formulaire d'origine
-    });
-
-    panneau.appendChild(relais);
-  });
-
-  // Hors de tout formulaire : aucun risque d'interférence
-  document.body.appendChild(panneau);
 })();
