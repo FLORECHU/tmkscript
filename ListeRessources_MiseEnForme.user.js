@@ -597,7 +597,14 @@
 (function boutonsFlottants() {
   'use strict';
 
-  if (document.querySelector('.bb-float-actions')) return; // déjà installé
+  if (document.querySelector('.bb-relais-actions')) return; // déjà installé
+
+  // Annule l'effet d'une éventuelle ancienne version qui rendait flottant le <span> d'origine
+  const nettoyer = () => document.querySelectorAll('.bb-float-actions')
+    .forEach(el => el.classList.remove('bb-float-actions'));
+  nettoyer();
+  setTimeout(nettoyer, 500);
+  setTimeout(nettoyer, 2000);
 
   const CIBLES = [
     { re: /^tout ajouter$/i,          principal: false },
@@ -639,7 +646,7 @@
   if (!paires.length) return;
 
   GM_addStyle(`
-    .bb-float-actions {
+    .bb-relais-actions {
       position: fixed; right: 18px; bottom: 16px; z-index: 9999;
       display: flex; gap: 6px; align-items: center;
       padding: 8px 10px; margin: 0;
@@ -648,22 +655,21 @@
       box-shadow: 0 6px 24px rgba(15,40,80,.22);
       font: 13px "Segoe UI", Roboto, Arial, sans-serif;
     }
-    .bb-float-actions button {
+    .bb-relais-actions button {
       border: 1px solid #cfd6e0; background: #fff; color: #344054;
       border-radius: 8px; padding: 7px 12px; cursor: pointer;
       font: 600 12px "Segoe UI", Roboto, Arial, sans-serif;
     }
-    .bb-float-actions button:hover { background: #f2f6fc; }
-    .bb-float-actions button.bb-principal {
+    .bb-relais-actions button:hover { background: #f2f6fc; }
+    .bb-relais-actions button.bb-principal {
       background: #2f4a6d; color: #fff; border-color: #2f4a6d;
     }
-    .bb-float-actions button.bb-principal:hover { background: #263d5a; }
-    .bb-float-actions button:disabled { opacity: .5; cursor: not-allowed; }
+    .bb-relais-actions button.bb-principal:hover { background: #263d5a; }
     body { padding-bottom: 70px !important; }
   `);
 
   const panneau = document.createElement('div');
-  panneau.className = 'bb-float-actions';
+  panneau.className = 'bb-relais-actions';
 
   paires.forEach(({ original, principal }) => {
     const relais = document.createElement('button');
