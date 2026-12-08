@@ -593,40 +593,95 @@
   filtrer();
 })();
 
-   /* ================= BOUTONS FLOTTANTS (restent dans leur formulaire) ================= */
-  (function boutonsFlottants() {
-    const VALEURS = [/^tout ajouter$/i, /^ajouter toute la page$/i, /^ajouter$/i];
-    const boutons = VALEURS.map(re =>
-      [...document.querySelectorAll('input[type=submit], input[type=button], button')]
-        .find(b => re.test((b.value || b.textContent || '').trim()))
-    ).filter(Boolean);
+/* ================= BOUTONS FLOTTANTS (relais vers les boutons d'origine) ================= */
+(function boutonsFlottants() {
+  'use strict';
 
-    if (!boutons.length) return;
+  if (document.querySelector('.bb-float-actions')) return; // déjà installé
 
-    // Conteneur d'origine (le <span style="float:right">) : on le garde EN PLACE
-    const origine = boutons[0].parentElement;
-    const conteneur = (origine.tagName === 'SPAN' && boutons.every(b => b.parentElement === origine))
-      ? origine
-      : null;
+  const CIBLES = [
+    { re: /^tout ajouter$/i,          principal: false },
+    { re: /^ajouter toute la page$/i, principal: false },
+    { re: /^ajouter$/i,               principal: true  }
+  ];
 
-    if (!conteneur) return; // structure inattendue : on ne touche à rien
+  const libelle = b => (b.value || b.textContent || '')
+    .replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 
-    conteneur.classList.add('bb-float-actions');
+  const candidats = [...document.querySelectorAll(
+    'input[type=submit], input[type=button], button'
+  )];
 
-    GM_addStyle(`
-      .bb-float-actions {
-        position: fixed !important;
-        right: 18px !important; bottom: 16px !important;
-        float: none !important; z-index: 9999 !important;
-        display: flex !important; gap: 4px; align-items: center;
-        padding: 8px 10px !important; margin: 0 !important;
-        background: rgba(255,255,255,.96);
-        border: 1px solid #cfd6e0; border-radius: 12px;
-        box-shadow: 0 6px 24px rgba(15,40,80,.22);
-      }
-      .bb-float-actions input.Button, .bb-float-actions button {
-        margin: 0 !important; cursor: pointer;
-      }
-      body { padding-bottom: 70px !important; }
-    `);
-  })();
+  // Formulaire de référence : celui des cases "Panier" si elles existent
+  const caseIds = document.querySelector('input[type=checkbox][name=ids]');
+  const formRef = caseIds ? caseIds.form : null;
+
+  // Bouton de référence : le premier des libellés non ambigus trouvés
+  const reference = candidats.find(b =>
+    /^tout ajouter$/i.test(libelle(b)) || /^ajouter toute la page$/i.test(libelle(b))
+  );
+
+  // En cas de doublons (ex. plusieurs "Ajouter"), on privilégie :
+  // même conteneur que la référence > même formulaire > formulaire des cases > premier trouvé
+  function trouver(re) {
+    const ok = candidats.filter(b => re.test(libelle(b)));
+    if (!ok.length) return null;
+    return (reference && ok.find(b => b.parentElement === reference.parentElement))
+        || (reference && reference.form && ok.find(b => b.form === reference.form))
+        || (formRef && ok.find(b => b.form === formRef))
+        || ok[0];
+  }
+
+  const paires = CIBLES
+    .map(c => ({ ...c, original: trouver(c.re) }))
+    .filter(p => p.original);
+
+  if (!paires.length) return;
+
+  GM_addStyle(`
+    .bb-float-actions {
+      position: fixed; right: 18px; bottom: 16px; z-index: 9999;
+      display: flex; gap: 6px; align-items: center;
+      padding: 8px 10px; margin: 0;
+      background: rgba(255,255,255,.96);
+      border: 1px solid #cfd6e0; border-radius: 12px;
+      box-shadow: 0 6px 24px rgba(15,40,80,.22);
+      font: 13px "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    .bb-float-actions button {
+      border: 1px solid #cfd6e0; background: #fff; color: #344054;
+      border-radius: 8px; padding: 7px 12px; cursor: pointer;
+      font: 600 12px "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    .bb-float-actions button:hover { background: #f2f6fc; }
+    .bb-float-actions button.bb-principal {
+      background: #2f4a6d; color: #fff; border-color: #2f4a6d;
+    }
+    .bb-float-actions button.bb-principal:hover { background: #263d5a; }
+    .bb-float-actions button:disabled { opacity: .5; cursor: not-allowed; }
+    body { padding-bottom: 70px !important; }
+  `);
+
+  const panneau = document.createElement('div');
+  panneau.className = 'bb-float-actions';
+
+  paires.forEach(({ original, principal }) => {
+    const relais = document.createElement('button');
+    relais.type = 'button';                    // ne soumet rien par lui-même
+    relais.textContent = libelle(original);
+    relais.title = original.title || libelle(original);
+    if (principal) relais.classList.add('bb-principal');
+
+    relais.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (original.disabled) return;
+      original.click();                        // vrai clic : onclick + soumission du formulaire d'origine
+    });
+
+    panneau.appendChild(relais);
+  });
+
+  // Hors de tout formulaire : aucun risque d'interférence
+  document.body.appendChild(panneau);
+})();
